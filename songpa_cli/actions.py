@@ -83,7 +83,7 @@ def run_search(args) -> int:
         names = match_library(args.library, sorted({r["library"] for r in rows}))
         rows = [r for r in rows if r["library"] in names]
     if args.json:
-        hidden = ("manage_code", "reg_no", "reg_code", "publish_form_code", "book_key")
+        hidden = ("manage_code", "reg_no", "reg_code", "publish_form_code", "book_key", "collection_args")
         _print_json({"query": args.title, "total": found["total"], "complete": not found["partial"],
                      "warnings": found["warnings"],
                      "results": [{k: v for k, v in r.items() if k not in hidden} for r in rows]})

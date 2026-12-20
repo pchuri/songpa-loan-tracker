@@ -21,7 +21,7 @@ from songpa_core.http_utils import SessionError, login, fetch, parse_cookie_head
 from songpa_core.splib_utils import abbreviate_library_name, parse_index_content
 
 
-USER_FETCH_TIMEOUT_SECONDS = 30
+USER_FETCH_TIMEOUT_SECONDS = 40  # 책솔이 소장본 확인(copies.LOOKUP_TIMEOUT_SECONDS)까지 포함한 시간
 
 logger = logging.getLogger(__name__)
 
@@ -587,6 +587,7 @@ def merge_loans_and_interlibrary(loan_rows, doorae_entries):
       입수(찾아올 책)도 각각 남긴다.
     - 상호대차 건을 대출 행에 붙이는(같은 권으로 보는) 경우는 등록번호(reg_no)와 제공
       도서관이 양쪽에서 모두 확인되고, 그 조합이 양쪽 목록에서 하나뿐일 때만이다.
+      책솔이 현황에는 등록번호가 없어서 copies.attach_loaned_copy_ids가 증명된 건에만 미리 채운다.
     - 붙이지 못한 같은 제목 건은 possible_duplicate 표시와 경고를 남긴다.
     """
     warnings = []
@@ -756,6 +757,9 @@ async def _fetch_user_info(user_id: str, password: str) -> dict:
         partial = True
 
     doorae_entries = [e for e in doorae_all if e['status'] in ACTIVE_DOORAE_STATUSES]
+    # 검색 모듈이 이 모듈을 쓰므로 여기서 불러온다.
+    from songpa_core.copies import attach_loaned_copy_ids
+    await attach_loaned_copy_ids(loan_rows, doorae_entries)
     books_data, booksole_count, merge_warnings = merge_loans_and_interlibrary(loan_rows, doorae_entries)
     warnings += merge_warnings
 
