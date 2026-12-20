@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -33,7 +32,7 @@ from songpa_core.splib import (
     normalize_identity, page_url, parse_doorae_rows, parse_loan_rows,
     parse_reservation_status,
 )
-from songpa_core.splib_utils import parse_index_content
+from songpa_core.splib_utils import library_key, parse_index_content, title_key
 
 BOOKSOLE_LIMIT = 3  # 사이트 안내: "신청가능 권수 1인당 3권"
 POST_TIMEOUT_SECONDS = 20
@@ -58,21 +57,6 @@ class TargetNotUnique(ActionRefused):
 
 
 # --- 비교용 이름 -----------------------------------------------------------------
-
-# splib_utils.LIBRARY_ALIASES로 줄인 이름도 정식 이름과 같게 본다.
-_LIBRARY_ALIASES = {"엘스": "어린이", "영어": "어린이영어", "스마트": "스마트(잠실나루역)"}
-
-
-def library_key(name) -> str:
-    """화면마다 다른 도서관 표기를 맞춘다 (소나무언덕2호도서관 / 소나무2호, 송이골 작은도서관 / 송이골작은도서관)."""
-    text = re.sub(r"\s+", "", unicodedata.normalize("NFC", str(name or "")))
-    key = re.sub(r"송파|도서관|작은|언덕|소나무", "", text)
-    return _LIBRARY_ALIASES.get(key, key) or text
-
-
-def title_key(title) -> str:
-    return re.sub(r"\s+", "", unicodedata.normalize("NFC", str(title or ""))).casefold()
-
 
 def match_library(query: str, names: list[str]) -> list[str]:
     """이름이 정확히 맞는 도서관이 있으면 그것만, 없으면 일부가 맞는 도서관 모두."""

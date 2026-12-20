@@ -1,3 +1,5 @@
+import re
+import unicodedata
 from urllib.parse import urlparse
 
 from bs4 import BeautifulSoup
@@ -26,6 +28,21 @@ def abbreviate_library_name(library_name):
     shortened = aliased.replace('송파', '').replace('도서관', '').strip()
     # '송파도서관'처럼 접미사만으로 이루어진 이름은 통째로 사라지므로 원본을 남긴다.
     return shortened or aliased
+
+
+# LIBRARY_ALIASES로 줄인 이름도 정식 이름과 같게 본다.
+_KEY_ALIASES = {"엘스": "어린이", "영어": "어린이영어", "스마트": "스마트(잠실나루역)"}
+
+
+def library_key(name) -> str:
+    """화면마다 다른 도서관 표기를 맞춘다 (소나무언덕2호도서관 / 소나무2호, 송이골 작은도서관 / 송이골작은도서관)."""
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFC", str(name or "")))
+    key = re.sub(r"송파|도서관|작은|언덕|소나무", "", text)
+    return _KEY_ALIASES.get(key, key) or text
+
+
+def title_key(title) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFC", str(title or ""))).casefold()
 
 
 def parse_index_content(content):

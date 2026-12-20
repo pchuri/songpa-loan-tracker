@@ -19,6 +19,8 @@ MAX_SEARCH_PAGES = 20
 RESERVE_FN = re.compile(r"fnLoanReservationApplyProc\(([^)]*)\)")
 BOOKSOLE_FN = re.compile(r"fnDooraeApplyPop\(([^)]*)\)")
 DETAIL_FN = re.compile(r"fnSearchResultDetail\(\s*(\d+)\s*,\s*(\d+)")
+COLLECTION_FN = re.compile(
+    r"fnCollectionBookList\(\s*\d+\s*,\s*'(\d+)'\s*,\s*'(\w+)'\s*,\s*'(\w*)'\s*,\s*'([^']*)'\s*\)")
 QUEUE_PATTERN = re.compile(r"예약\s*:\s*(\d+)\s*명\s*/\s*(\d+)\s*명")
 DUE_PATTERN = re.compile(r"반납예정일\s*:\s*(\d{4}\.\d{2}\.\d{2})")
 TOTAL_PATTERN = re.compile(r"fnSearchMenuCategory\('ALL'\)[^>]*>\s*전체\s*\(([\d,]+)\)")
@@ -56,6 +58,7 @@ def parse_search_rows(content):
         reserve = _call_args(RESERVE_FN, html, 4)
         booksole = _call_args(BOOKSOLE_FN, html, 2)
         detail = DETAIL_FN.search(html)
+        collection = COLLECTION_FN.search(html)
         info = _text(item.select_one(".info04"))
         queue, due = QUEUE_PATTERN.search(info), DUE_PATTERN.search(info)
         publication = [_text(s) for s in item.select(".info02 span")]
@@ -87,6 +90,9 @@ def parse_search_rows(content):
             "reg_code": reserve[0] if reserve else None,
             "publish_form_code": reserve[3] if reserve else None,
             "book_key": detail.group(2) if detail else None,
+            # 소장정보(모든 소장본의 등록번호) 화면을 여는 인자
+            "collection_args": dict(zip(("recKey", "publishFormCode", "libCode", "isbn"), collection.groups()))
+            if collection else None,
         })
     return rows, len(items)
 
