@@ -108,6 +108,24 @@ def _copy_ids(container):
     return rec_key, reg_no, manage_code
 
 
+def _renewal_form_code(container, rec_key, reg_no, manage_code):
+    """반납연기 버튼이 있고 식별자가 체크박스와 모두 같으면 publishFormCode, 아니면 빈 문자열."""
+    checkbox = container.find("input", {"name": "check"})
+    if checkbox is not None and checkbox.has_attr("disabled"):
+        return ""
+    found = set()
+    for element in container.find_all(["a", "button"]):
+        match = RETURN_DELAY_FN.search(element.get("onclick", "") or "")
+        if match:
+            found.add(tuple(_clean_arg(x) for x in match.group(1).split(",")))
+    if len(found) != 1:
+        return ""
+    args = found.pop()
+    if len(args) != 4 or not all(args) or args[:3] != (rec_key, reg_no, manage_code):
+        return ""
+    return args[3]
+
+
 def _row_container(info_box):
     parent = info_box.find_parent(class_=ROW_CLASS)
     return parent if parent is not None else info_box
@@ -140,6 +158,7 @@ def parse_loan_rows(content):
             "rec_key": rec_key,
             "reg_no": reg_no,
             "manage_code": manage_code,
+            "renewal_form_code": _renewal_form_code(_row_container(info_box), rec_key, reg_no, manage_code),
         })
     return rows, _row_count(soup)
 
@@ -203,6 +222,16 @@ def _doorae_status(status_box):
 
 
 REG_NO_LABEL = "등록번호"
+DOORAE_CANCEL_FN = re.compile(r"fnDooraeCancelProc\(\s*['\"]?(\d+)['\"]?\s*\)")
+
+
+def _doorae_transaction_no(status_box):
+    """신청취소 버튼의 신청 번호. 취소할 수 없는 건(버튼 없음)은 빈 문자열."""
+    for element in status_box.find_all(["a", "button"]) if status_box else ():
+        match = DOORAE_CANCEL_FN.search(element.get("onclick", "") or "")
+        if match:
+            return match.group(1)
+    return ""
 
 
 def parse_doorae_rows(content):
@@ -236,6 +265,8 @@ def parse_doorae_rows(content):
             'providing_library': abbreviate_library_name(providing_library),
             'reg_no': reg_no,
             'manage_code': manage_code,
+            'transaction_no': _doorae_transaction_no(status_box),
+            'applied_date': _find_date(_labelled_span(info_divs, "신청일")),
         })
 
     return entries, returning_count, _row_count(soup)

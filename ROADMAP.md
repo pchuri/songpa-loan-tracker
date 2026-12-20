@@ -15,6 +15,7 @@
 ## Phase 2 — `songpa` 명령어와 코딩 에이전트용 스킬
 
 - [x] `songpa_core/` 파서를 쓰는 `songpa` 명령어 (`songpa_cli/`): 요약, JSON, 카드 화면(HTML), Termux 알림
+- [x] `songpa` 검색·예약·책솔이·연장 (미리보기 후 `--yes`로 실행, 재조회로 결과 판정)
 - [x] 계정은 사용자가 등록 (`songpa accounts add`). macOS·Windows는 OS 키체인, Termux·리눅스는 권한 600 파일
 - [x] PySide6 없이 설치 가능하게 의존성 분리 (데스크톱 의존성은 uv `desktop` 그룹)
 - [x] 가족 정보 없는 제네릭 스킬 `skills/songpa/SKILL.md`, 네트워크 전제조건 명시

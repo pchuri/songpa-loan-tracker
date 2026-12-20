@@ -13,6 +13,7 @@ from pathlib import Path
 
 from songpa_cli import __version__
 from songpa_cli.accounts import AccountError, AccountStore
+from songpa_cli.actions import COMMANDS, run_command
 from songpa_cli.report import build_report
 
 EXIT_OK = 0
@@ -26,7 +27,8 @@ def _status_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="songpa",
         description="송파구립도서관 대출·상호대차·예약 현황을 조회합니다.",
-        epilog="계정 관리: songpa accounts add | list | remove (자세히: songpa accounts -h)",
+        epilog="다른 명령: search(검색) | reserve, reserve-cancel(예약) | booksole, booksole-cancel(책솔이) | "
+               "renew(연장) | accounts(계정 관리). 자세히: songpa <명령> -h",
     )
     p.add_argument("--version", action="version", version=f"songpa {__version__}")
     p.add_argument("-u", "--user", action="append", metavar="이름",
@@ -185,6 +187,8 @@ def main(argv: list[str] | None = None) -> None:
     store = AccountStore()
     if argv and argv[0] == "accounts":
         code = run_accounts(argv[1:], store)
+    elif argv and argv[0] in COMMANDS:
+        code = run_command(argv, store)
     else:
         code = run_status(argv, store)
     sys.exit(code)
